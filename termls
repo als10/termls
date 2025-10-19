@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+BIN="./bin/termls"
+
+# Make a temp file for the selected path
+tmpfile="$(mktemp)"
+
+# Run the TUI:
+# - UI stays on stdout (so you see it)
+# - Final path is printed by your Go program to stderr and redirected into tmpfile
+# - Do NOT let a non-zero exit kill this (sourced) shell
+( "$BIN" 2> "$tmpfile" ) || true
+
+# Read & clean up the temp file
+dest=""
+if [[ -s "$tmpfile" ]]; then
+  dest="$(<"$tmpfile")"
+fi
+rm -f "$tmpfile"
+
+# Trim trailing newline(s)
+dest="${dest%"$'\n'"}"
+
+# cd if we got a directory
+if [[ -n "$dest" ]]; then
+  if [[ -d "$dest" ]]; then
+    cd "$dest" || { printf 'cd failed: %s\n' "$dest" >&2; return 1 2>/dev/null || true; }
+  else
+    printf 'Not a directory: %s\n' "$dest" >&2
+    return 1 2>/dev/null || true
+  fi
+fi
